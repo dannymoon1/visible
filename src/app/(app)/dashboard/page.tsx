@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import ProfileButton, { getProfileDetails } from "@/components/ProfileCard";
+import { getProfileDetails } from "@/components/ProfileCard";
 import ConnectAccountsModal, { getSocialAccounts } from "@/components/ConnectAccounts";
 import { platformIcon } from "@/components/PlatformIcon";
 import {
@@ -114,17 +114,6 @@ export default function DashboardPage() {
   // Only what has actually been paid (version-2 posts are paid in stages)
   const earned = submissions.reduce((sum, s) => sum + postEarnings(s, s.tasks), 0);
 
-  // Updates the page in place after the profile card saves
-  const handleProfileSaved = (updatedUser: User, username: string) => {
-    setData((prev) =>
-      prev && {
-        ...prev,
-        user: updatedUser || prev.user,
-        profile: prev.profile ? { ...prev.profile, username } : prev.profile,
-      }
-    );
-  };
-
   const handleAccountsSaved = (updatedUser: User) => {
     setData((prev) => prev && { ...prev, user: updatedUser || prev.user });
   };
@@ -179,12 +168,6 @@ export default function DashboardPage() {
           >
             <Info className="h-4 w-4" />
           </Link>
-          <ProfileButton
-            user={user}
-            profile={profile}
-            onSaved={handleProfileSaved}
-            variant="chip"
-          />
         </div>
       </div>
 

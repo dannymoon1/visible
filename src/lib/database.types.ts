@@ -591,6 +591,25 @@ export type Database = {
         Args: { p_admin_id: string; p_submission_id: string; p_views?: number }
         Returns: Json
       }
+      brand_activity: {
+        Args: never
+        Returns: {
+          city: string | null
+          is_verified_creator: boolean
+          joined_at: string
+          participant_status: string
+          post_platform: string | null
+          post_url: string | null
+          submission_id: string | null
+          submission_status: string | null
+          submitted_at: string | null
+          task_id: string
+          user_id: string
+          username: string | null
+          verified_at: string | null
+          verified_views: number | null
+        }[]
+      }
       campaign_spots: {
         Args: { p_task_ids: string[] }
         Returns: {

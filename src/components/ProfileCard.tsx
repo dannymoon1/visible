@@ -17,11 +17,16 @@ import {
   User,
   Pencil,
   LogOut,
+  Store,
+  Megaphone,
+  ChevronsUpDown,
+  ChevronDown,
 } from "lucide-react";
 import type { User as AuthUser } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
 import { Button, Field, Input, Badge, cn } from "@/components/ui";
+import ProfilePreferences from "@/components/ProfilePreferences";
 
 // Reads the registration + profile details (stored as Supabase user metadata)
 // The profile columns this file reads
@@ -70,10 +75,14 @@ interface ProfileButtonProps {
   user: AuthUser;
   profile: ProfileSummary | null;
   onSaved?: ProfileSavedHandler;
-  variant?: "avatar" | "chip";
+  // "side": the sidebar's profile button, showing Creator or Brand (2026-12-03)
+  variant?: "avatar" | "chip" | "side";
+  side?: "creator" | "brand";
+  // "side" only: icon alone, for the collapsed sidebar
+  compact?: boolean;
 }
 
-export default function ProfileButton({ user, profile, onSaved, variant = "avatar" }: ProfileButtonProps) {
+export default function ProfileButton({ user, profile, onSaved, variant = "avatar", side = "creator", compact }: ProfileButtonProps) {
   const [open, setOpen] = useState(false);
   const details = getProfileDetails(user, profile);
   const missingBank = !details.bankName || !details.accountNumber || !details.accountName;
@@ -87,6 +96,44 @@ export default function ProfileButton({ user, profile, onSaved, variant = "avata
       onSaved={onSaved}
     />
   );
+
+  // Sidebar: which profile is in use, Creator or Brand, opening the profile
+  if (variant === "side") {
+    const SideIcon = side === "brand" ? Store : Megaphone;
+    const sideLabel = side === "brand" ? "Brand" : "Creator";
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`${sideLabel} profile. Open profile and settings`}
+          aria-haspopup="dialog"
+          title={compact ? `${sideLabel} profile` : missingBank && side === "creator" ? "Add your bank details to get paid" : "Profile and settings"}
+          className={cn(
+            "flex w-full items-center gap-3 rounded-2xl text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink-300/50",
+            compact ? "justify-center p-1" : "bg-ink-100 py-2 pl-2 pr-3 hover:bg-ink-200/70"
+          )}
+        >
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-signal text-on-signal">
+            <SideIcon className="h-[18px] w-[18px]" aria-hidden="true" />
+            {missingBank && side === "creator" && (
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-ink-100 bg-gold-500" />
+            )}
+          </span>
+          {!compact && (
+            <>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block text-[15px] font-semibold text-ink-900">{sideLabel}</span>
+                <span className="block text-xs text-ink-500">Profile and settings</span>
+              </span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-400" aria-hidden="true" />
+            </>
+          )}
+        </button>
+        {modal}
+      </>
+    );
+  }
 
   // Pill with the username and a small avatar (dashboard header)
   if (variant === "chip") {
@@ -176,6 +223,9 @@ function ProfileModal({
   onSaved?: ProfileSavedHandler;
 }) {
   const [editing, setEditing] = useState(false);
+  // Personal and bank details start folded; they stay open after an edit
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const missingBank = !details.bankName || !details.accountNumber || !details.accountName;
   const [signingOut, setSigningOut] = useState(false);
   const router = useRouter();
   const [saving, setSaving] = useState(false);
@@ -424,62 +474,95 @@ function ProfileModal({
         ) : (
           <>
             <div className="flex-1 space-y-7 overflow-y-auto px-6 py-6">
-              <Section title="Personal details">
-                <InfoGrid
-                  rows={[
-                    ["First name", details.firstName],
-                    ["Last name", details.lastName],
-                    ["Username", details.username && `@${details.username}`],
-                    ["Phone", details.phone],
-                    ["Email", details.email],
-                  ]}
-                />
-              </Section>
-
-              <Section title="Bank details">
-                {details.bankName || details.accountNumber ? (
-                  <InfoGrid
-                    rows={[
-                      ["Bank", details.bankName],
-                      ["Account number", details.accountNumber && maskAccount(details.accountNumber)],
-                      ["Account name", details.accountName],
-                    ]}
+              {/* Personal and bank details, folded away until wanted (2026-12-03) */}
+              <section className="overflow-hidden rounded-2xl border border-ink-200/70">
+                <button
+                  type="button"
+                  onClick={() => setDetailsOpen((open) => !open)}
+                  aria-expanded={detailsOpen}
+                  aria-controls="profile-details-panel"
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-ink-50"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-100 text-ink-700">
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-ink-900">Personal and bank details</span>
+                    <span className={cn("block truncate text-xs", missingBank ? "text-gold-600" : "text-ink-500")}>
+                      {missingBank ? "Add your bank details to get paid" : "Name, phone, email and payout account"}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={cn("h-4 w-4 shrink-0 text-ink-400 transition-transform", detailsOpen && "rotate-180")}
+                    aria-hidden="true"
                   />
-                ) : (
-                  <div className="flex items-start gap-3 rounded-xl border border-gold-300 bg-gold-100/60 p-4">
-                    <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-                    <p className="text-sm text-ink-700">
-                      Add your bank details so we can pay you on the 5th.
-                    </p>
+                </button>
+
+                {detailsOpen && (
+                  <div id="profile-details-panel" className="space-y-6 border-t border-ink-200/70 px-4 py-5">
+                    <Section title="Personal details">
+                      <InfoGrid
+                        rows={[
+                          ["First name", details.firstName],
+                          ["Last name", details.lastName],
+                          ["Username", details.username && `@${details.username}`],
+                          ["Phone", details.phone],
+                          ["Email", details.email],
+                        ]}
+                      />
+                    </Section>
+
+                    <Section title="Bank details">
+                      {details.bankName || details.accountNumber ? (
+                        <InfoGrid
+                          rows={[
+                            ["Bank", details.bankName],
+                            ["Account number", details.accountNumber && maskAccount(details.accountNumber)],
+                            ["Account name", details.accountName],
+                          ]}
+                        />
+                      ) : (
+                        <div className="flex items-start gap-3 rounded-xl border border-gold-300 bg-gold-100/60 p-4">
+                          <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+                          <p className="text-sm text-ink-700">
+                            Add your bank details so we can pay you on the 5th.
+                          </p>
+                        </div>
+                      )}
+                    </Section>
+
+                    <Button
+                      type="button"
+                      variant="brand"
+                      icon={Pencil}
+                      className="w-full"
+                      onClick={() => {
+                        setForm(details);
+                        setEditing(true);
+                      }}
+                    >
+                      Edit profile
+                    </Button>
                   </div>
                 )}
-              </Section>
+              </section>
+
+              <ProfilePreferences user={user} onNavigate={onClose} />
             </div>
 
             <div className="flex shrink-0 gap-3 border-t border-ink-100 bg-ink-50/60 px-6 py-4">
-              <Button type="button" variant="secondary" onClick={onClose}>
+              <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
                 Close
               </Button>
               <Button
                 type="button"
                 variant="danger"
                 icon={LogOut}
+                className="flex-1"
                 loading={signingOut}
                 onClick={handleLogout}
               >
                 Log out
-              </Button>
-              <Button
-                type="button"
-                variant="brand"
-                icon={Pencil}
-                className="flex-1"
-                onClick={() => {
-                  setForm(details);
-                  setEditing(true);
-                }}
-              >
-                Edit profile
               </Button>
             </div>
           </>

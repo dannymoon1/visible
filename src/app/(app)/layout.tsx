@@ -21,13 +21,13 @@ export const metadata: Metadata = {
   title: "Partner Portal",
 };
 
-// The prototype screens are light-only until they are rebuilt to the brief.
-// vc-light pins the brand tokens to light; brandFonts makes Outfit, Figtree
+// Day and dark follow <html data-theme> (the profile's Theme switch).
+// vc-app remaps the prototype's light palette in dark mode (globals.css); brandFonts makes Outfit, Figtree
 // and Plex Mono available to the screens already rebuilt (Discover, Campaigns).
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div
-      className={`${inter.variable} ${fraunces.variable} ${brandFonts} vc-light min-h-screen bg-ink-50 font-sans text-ink-900 [color-scheme:light] [font-feature-settings:"cv11","ss01"]`}
+      className={`${inter.variable} ${fraunces.variable} ${brandFonts} vc-app min-h-screen bg-ink-50 font-sans text-ink-900 [font-feature-settings:"cv11","ss01"]`}
     >
       <AppShell>{children}</AppShell>
     </div>

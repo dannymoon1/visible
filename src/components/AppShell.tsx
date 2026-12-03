@@ -4,9 +4,13 @@ import { useState, useEffect, useSyncExternalStore, type ReactNode } from "react
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Toaster } from "sonner";
+import type { User } from "@supabase/supabase-js";
 import {
   Bank,
+  ChartLineUp,
   ClipboardText,
+  GearSix,
+  Receipt,
   Compass,
   House,
   Kanban,
@@ -15,7 +19,6 @@ import {
   MegaphoneSimple,
   ShieldCheck,
   SidebarSimple,
-  Storefront,
   Trophy,
   UsersThree,
   Wallet,
@@ -26,6 +29,8 @@ import { supabase } from "@/lib/supabase";
 import RealtimeBalance from "@/components/RealtimeBalance";
 import NotificationBell from "@/components/NotificationBell";
 import { cn } from "@/components/ui";
+import ProfileButton, { type ProfileSummary } from "@/components/ProfileCard";
+import { MODE_HOME, isBrandPath, modeFromAccountType, useStoredMode, type AppMode } from "@/lib/appMode";
 
 interface NavItem {
   href: string;
@@ -34,6 +39,8 @@ interface NavItem {
   icon: PhosphorIcon;
   // Also active on sub-pages (e.g. /discover/[id])
   prefix?: boolean;
+  // Also active on these other paths (and their sub-pages)
+  also?: string[];
 }
 
 interface NavGroupDef {
@@ -56,7 +63,22 @@ const NAV_GROUPS: NavGroupDef[] = [
     label: "My work",
     items: [
       { href: "/withdraw", label: "Earnings", icon: Wallet },
-      { href: "/order", label: "Run campaigns", icon: Storefront, prefix: true },
+    ],
+  },
+];
+
+// The brand side (decided 2026-12-03): switched to from the profile.
+// Campaigns also covers the builder and manage pages under /order.
+const BRAND_GROUPS: NavGroupDef[] = [
+  {
+    label: "Brand",
+    items: [
+      { href: "/brand", label: "Home", icon: House },
+      { href: "/brand/campaigns", label: "Campaigns", icon: MegaphoneSimple, prefix: true, also: ["/order"] },
+      { href: "/brand/analytics", label: "Analytics", icon: ChartLineUp },
+      { href: "/brand/creators", label: "Creators", icon: UsersThree },
+      { href: "/brand/finance", label: "Finance", icon: Receipt },
+      { href: "/brand/settings", label: "Settings", icon: GearSix },
     ],
   },
 ];
@@ -108,6 +130,9 @@ function subscribeCollapsed(listener: () => void) {
 
 export default function AppShell({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<ProfileSummary | null>(null);
+  const storedMode = useStoredMode();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
 
@@ -120,18 +145,21 @@ export default function AppShell({ children }: { children: ReactNode }) {
         data: { user },
       } = await supabase.auth.getUser();
 
+      setUser(user);
       if (!user) {
         setIsAdmin(false);
+        setProfile(null);
         return;
       }
 
       const { data } = await supabase
         .from("profiles")
-        .select("is_admin")
+        .select("is_admin, username")
         .eq("id", user.id)
         .single();
 
       setIsAdmin(Boolean(data?.is_admin));
+      setProfile(data ? { is_admin: data.is_admin, username: data.username } : null);
     }
 
     loadProfile();
@@ -172,7 +200,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const groups = isAdmin ? [...NAV_GROUPS, ADMIN_GROUP] : NAV_GROUPS;
+  // Brand pages always show the brand menu; elsewhere the side last chosen
+  const mode: AppMode = isBrandPath(pathname)
+    ? "brand"
+    : storedMode ?? modeFromAccountType(user?.user_metadata?.account_type);
+  const baseGroups = mode === "brand" ? BRAND_GROUPS : NAV_GROUPS;
+  const groups = isAdmin ? [...baseGroups, ADMIN_GROUP] : baseGroups;
+  const home = MODE_HOME[mode];
   // The mobile drawer always shows labels, whatever the desktop setting
   const slim = collapsed && !sidebarOpen;
 
@@ -180,7 +214,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <>
       {/* ============ MOBILE TOP BAR ============ */}
       <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-ink-200/70 bg-white/80 px-4 backdrop-blur-xl md:hidden">
-        <Brand />
+        <Brand href={home} />
         <div className="flex items-center gap-1">
           <NotificationBell align="right" />
           <button
@@ -218,7 +252,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           )}
         >
           <div className={cn("flex items-center gap-1", slim && "md:hidden")}>
-            <Brand />
+            <Brand href={home} />
           </div>
           {/* Desktop only: phones have the bell in the top bar */}
           <div className={cn("ml-auto mr-1 hidden md:block", slim && "md:hidden")}>
@@ -243,6 +277,24 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
+        {/* Profile, at the top: Creator or Brand. Opens the details, the
+            creator / brand switch, privacy and terms, and the theme */}
+        {user && (
+          <div className={cn("shrink-0 px-3 pt-1", slim && "md:px-2")}>
+            <ProfileButton
+              user={user}
+              profile={profile}
+              variant="side"
+              side={mode}
+              compact={slim}
+              onSaved={(saved, username) => {
+                setUser(saved);
+                setProfile((prev) => (prev ? { ...prev, username } : prev));
+              }}
+            />
+          </div>
+        )}
+
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-3">
           {groups.map((group) => (
             <NavGroup key={group.label} {...group} pathname={pathname} slim={slim} />
@@ -254,6 +306,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <RealtimeBalance />
           </div>
         )}
+
       </aside>
 
       {/* ============ MAIN CONTENT ============ */}
@@ -273,14 +326,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Brand() {
+function Brand({ href }: { href: string }) {
   return (
-    <Link href="/dashboard" className="flex items-center" aria-label="Visibility Campaigns home">
+    <Link href={href} className="flex items-center" aria-label="Visibility Campaigns home">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo/v2/visibility-campaigns-logo-light.svg"
         alt="Visibility Campaigns"
-        className="h-8 w-auto"
+        className="h-8 w-auto dark:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo/v2/visibility-campaigns-logo-dark.svg"
+        alt="Visibility Campaigns"
+        className="hidden h-8 w-auto dark:block"
       />
     </Link>
   );
@@ -303,8 +362,11 @@ function NavGroup({
         {label}
       </p>
       <div className="space-y-0.5">
-        {items.map(({ href, label: text, icon: Icon, prefix }) => {
-          const active = pathname === href || (Boolean(prefix) && pathname.startsWith(`${href}/`));
+        {items.map(({ href, label: text, icon: Icon, prefix, also }) => {
+          const active =
+            pathname === href ||
+            (Boolean(prefix) && pathname.startsWith(`${href}/`)) ||
+            Boolean(also?.some((path) => pathname === path || pathname.startsWith(`${path}/`)));
 
           return (
             <Link

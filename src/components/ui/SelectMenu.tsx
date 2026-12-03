@@ -69,7 +69,7 @@ export default function SelectMenu<T extends string>({
 
   const openList = () => {
     const button = buttonRef.current;
-    setHost(button?.closest("dialog") ?? button?.closest(".vc-light") ?? document.body);
+    setHost(button?.closest("dialog") ?? button?.closest(".vc-app") ?? document.body);
     setPos(measure(button ?? null, optionCount));
     setActive(Math.max(options.findIndex((o) => o.value === value), 0));
     setOpen(true);

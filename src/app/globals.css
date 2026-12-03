@@ -43,21 +43,56 @@
   --vc-glow-strength: 22%;
 }
 
-/* The signed-in app shell is light-only until it is rebuilt to the brief,
-   so it pins the light tokens whatever the site theme (app/(app)/layout.tsx) */
-.vc-light {
-  --vc-signal: #FF6A1A;
-  --vc-ink: #14161A;
-  --vc-muted: #5E6470;
-  --vc-page: #F7F7F5;
-  --vc-surface: #FFFFFF;
-  --vc-line: #E3E4E8;
-  --vc-verified: #0E8A6A;
-  --vc-warning: #B7791F;
-  --vc-error: #C53030;
-  --vc-ember: linear-gradient(135deg, #FF8A3D, #FF6A1A 55%, #F2541E);
-  --vc-glow-strength: 34%;
-  color-scheme: light;
+/* Dark mode inside the signed-in app (Theme switch on the profile, decided
+   2026-12-03). The brand tokens above already switch. The older prototype
+   screens use a fixed light palette (ink-50…950, white, brand and status
+   tints), so on app pages that palette is turned around here: light greys
+   become dark surfaces and dark text becomes light. :has() covers windows
+   that open outside the app container (the profile window, menus). */
+:root[data-theme="dark"]:has(.vc-app) {
+  --color-white: #181B20;
+  --color-black: #F2F3F5;
+
+  --color-ink-50: #0F1114;
+  --color-ink-100: #1E2228;
+  --color-ink-200: #2A2E35;
+  --color-ink-300: #3B4049;
+  --color-ink-400: #6E7581;
+  --color-ink-500: #9AA1AD;
+  --color-ink-600: #B4BAC4;
+  --color-ink-700: #CDD1D8;
+  --color-ink-800: #E2E4E8;
+  --color-ink-900: #F2F3F5;
+  --color-ink-950: #F7F8FA;
+
+  --color-brand-50: #1D1934;
+  --color-brand-100: #241E42;
+  --color-brand-200: #3A2F6B;
+  --color-brand-500: #9A7DFF;
+  --color-brand-600: #A68CFF;
+  --color-brand-700: #BCACFF;
+  --color-brand-800: #D9D1FF;
+
+  --color-gold-100: #2B2414;
+  --color-gold-300: #5C4A1E;
+
+  --color-emerald-50: #10261F;
+  --color-emerald-200: #1B4A3B;
+  --color-emerald-500: #2BC59A;
+  --color-emerald-600: #2BC59A;
+  --color-emerald-700: #2BC59A;
+  --color-amber-50: #2A2112;
+  --color-amber-200: #5A4318;
+  --color-amber-700: #F0B43C;
+  --color-amber-800: #F5C766;
+  --color-red-50: #2C1517;
+  --color-red-200: #5C2326;
+  --color-red-500: #F07167;
+  --color-red-600: #F07167;
+  --color-red-700: #F07167;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -4px rgb(0 0 0 / 0.4);
+  --shadow-lifted: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 40px -12px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {

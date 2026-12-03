@@ -19,6 +19,7 @@ import {
 } from "@/lib/creatorProfile";
 import { getSocialAccounts } from "@/components/ConnectAccounts";
 import { platformIcon } from "@/components/PlatformIcon";
+import { rememberMode } from "@/lib/appMode";
 
 // Creator onboarding, straight after the email is confirmed (tier 1 of the
 // creator-launch build). Handle, city, and the platforms they post on with a
@@ -168,6 +169,7 @@ export default function Welcome() {
       },
     });
 
+    rememberMode("creator");
     router.replace("/discover");
     router.refresh();
   };
@@ -175,6 +177,7 @@ export default function Welcome() {
   // A business owner who signed up here skips straight to the builder
   const goBusiness = async () => {
     await supabase.auth.updateUser({ data: { account_type: "business" } });
+    rememberMode("brand");
     router.push("/order/new");
   };
 

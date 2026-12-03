@@ -167,6 +167,9 @@ The logo wordmark is set in **Outfit Bold**. For the UI, use Outfit for headings
   - Leaderboard
 - **Apps:**
   - business app (campaign builder, live tracker, reports, billing)
+  - **One account, two profiles (decided 2026-12-03 by the founder):** the profile window (and brand Settings) has a **Creator / Brand** switch, then **Privacy and Terms**, then a **Day / Dark** theme switch. The side is remembered on the device (`vc-mode`) and on the account (`account_type`: `creator` or `business`), and sign-in opens `/brand` for business accounts (`src/lib/appMode.ts`, `src/components/ProfilePreferences.tsx`).
+  - **Brand dashboard (decided 2026-12-03):** `/brand` with **Home, Campaigns, Analytics, Creators, Finance, Settings** in the sidebar. Campaigns is the existing Run campaigns hub (`/order` still works for the website buttons). Data comes from `brand_activity()` (migration `20261203000000_brand_activity.sql`: each creator and post on the brand's own campaigns, with verified views); before it's applied the pages fall back to `get_campaign_participants()` without views. Analytics shows only real records (posts, approvals, verified views); clicks and WhatsApp chats wait for per-creator tracked links. Business details in Settings are saved in account metadata (`business_name`, `business_category`, `business_city`, `business_whatsapp`).
+  - **Dark mode in the app (2026-12-03):** the app follows `<html data-theme>` like the website (same `vc-theme` key). `.vc-app` replaces the old light-only pin, and `globals.css` turns the prototype palette around in dark mode until those screens are rebuilt to the brief.
   - creator app (per-platform verification, campaigns, join window and tickets, proof upload, wallet, Academy)
   - agent app
   - ops console (live campaign oversight, lottery audit, proof review, verification queue, monthly payout run needing two approvers)
